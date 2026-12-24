@@ -666,17 +666,20 @@ function openFood(meal){
  renderChips();renderFList();
 }
 const mtype=m=>m==='b'?'b':m==='s'?'s':'m';
+// 貼上食物的分類跟著菜單頁每一餐選的「外食／自己煮」：自己煮只列食材，外食不列食材
+function mealGs(meal){const H=mmodes()[meal]==='home',b=MEALG[meal];if(H)return meal==='b'||meal==='s'?['raw',...b.filter(g=>g!=='raw')]:['raw','fruit','drink'];return meal==='l'||meal==='d'?b.filter(g=>g!=='raw'):b}
+const homeOnly=m=>(m==='l'||m==='d')&&mmodes()[m]==='home';
 function renderChips(){
- const mt=mtype(sh.meal),gs=MEALG[sh.meal].filter(g=>F.some(f=>f.g===g&&f.m.includes(mt)));
- const list=[['all','全部'+MEALN[sh.meal]],...gs.map(g=>[g,GRP[g]]),...(S.custom.length?[['my','我的食物']]:[]),['every','所有食物']];
+ const mt=mtype(sh.meal),gs=mealGs(sh.meal).filter(g=>F.some(f=>f.g===g&&(homeOnly(sh.meal)||f.m.includes(mt))));
+ const list=[['all','全部'+MEALN[sh.meal]+(mmodes()[sh.meal]==='home'?'（自己煮）':'（外食）')],...gs.map(g=>[g,GRP[g]]),...(S.custom.length?[['my','我的食物']]:[]),['every','所有食物']];
  $('#fCat').innerHTML=list.map(([k,n])=>`<button data-c="${k}" aria-pressed="${k===sh.cat}">${esc(n)}</button>`).join('');
 }
 function renderFList(){
  const q=sh.q.trim().toLowerCase(),mt=mtype(sh.meal);
  let Lf=[...F,...S.custom.map(f=>({...f,cat:'my',g:'my',m:'bms'}))];
  if(q)Lf=Lf.filter(f=>f.n.toLowerCase().includes(q));
- else if(sh.cat==='all'){const od=MEALG[sh.meal],ix=g=>{const i=od.indexOf(g);return i<0?99:i};Lf=Lf.filter(f=>f.m.includes(mt)&&f.g!=='my').sort((x,y)=>ix(x.g)-ix(y.g)).concat(Lf.filter(f=>f.g==='my'))}
- else if(sh.cat!=='every')Lf=Lf.filter(f=>f.g===sh.cat&&(f.g==='my'||f.m.includes(mt)));
+ else if(sh.cat==='all'){const od=mealGs(sh.meal),ix=g=>{const i=od.indexOf(g);return i<0?99:i},ho=homeOnly(sh.meal);Lf=Lf.filter(f=>f.g!=='my'&&(ho?od.includes(f.g):f.m.includes(mt)&&od.includes(f.g))).sort((x,y)=>ix(x.g)-ix(y.g)).concat(Lf.filter(f=>f.g==='my'))}
+ else if(sh.cat!=='every')Lf=Lf.filter(f=>f.g===sh.cat&&(f.g==='my'||homeOnly(sh.meal)||f.m.includes(mt)));
  $('#fCat').style.display=q?'none':'';
  $('#fList').innerHTML=Lf.length?Lf.map(f=>`<li><button data-f="${esc(f.n)}" aria-pressed="${sh.sel===f.n}"><span>${esc(f.n)}<small>${esc(f.u)} · 蛋白質 ${f.p}g</small></span><span class="num">${fmt(f.k)} 大卡</span></button></li>`).join(''):'<li class="mut" style="padding:14px">找不到耶，可以在下面自己新增。</li>';
  renderFSel();
